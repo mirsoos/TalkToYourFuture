@@ -1,0 +1,47 @@
+version: "1.0"
+project_stack_adapter: "harness/adapters/stack-adapter.yaml"
+
+defaults:
+  max_retries: 3
+  timeout_seconds: 900
+  mutation_threshold_percent: 80
+
+tasks:
+  - id: "SLICE-001"
+    title: "Bootstrap first vertical slice"
+    type: "vertical_slice"
+    risk_level: "HIGH"
+    hitl_required: true
+    depends_on: []
+
+    spec_refs:
+      - "specs/behaviors/example.feature"
+
+    scope:
+      allowed_files:
+        - "src/**"
+      forbidden_files:
+        - "harness/**"
+        - "specs/**"
+        - "tests/acceptance/**"
+        - "tests/contracts/**"
+        - ".github/**"
+        - "tasks/locks.json"
+
+    verification:
+      test_lock_status: "UNLOCKED"
+      locked_test_files: []
+      acceptance_criteria:
+        - "All deterministic Layer 4 gates pass"
+      required_gates:
+        - "diff_scope"
+        - "test_lock_integrity"
+        - "static_and_types"
+        - "architecture_as_code"
+        - "locked_acceptance_tests"
+        - "sast_and_secrets"
+
+    state:
+      status: "READY"
+      retry_count: 0
+      assigned_commit: null

@@ -1,0 +1,49 @@
+name: PR Deterministic Gates (Layer 4)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python for Harness
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Harness dependencies
+        run: pip install --no-cache-dir -r harness/requirements.txt
+
+      - name: Extract and validate Task ID from PR branch or title
+        id: task
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          TASK_ID=$(printf "%s %s" "$HEAD_REF" "$PR_TITLE" | grep -oE '(SLICE|TASK)-[0-9]+' | head -n1 || true)
+          if [ -z "$TASK_ID" ]; then
+            echo "::error::PR branch or title must include a valid Task ID (e.g. SLICE-001 or TASK-001)."
+            exit 1
+          fi
+          echo "id=$TASK_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Run Layer 4 Harness Orchestrator
+        run: |
+          python harness/orchestrator/runner.py \
+            --task-id "${{ steps.task.outputs.id }}" \
+            --base-ref "origin/${{ github.base_ref }}"
+
+      - name: Verify Traceability Matrix is up-to-date
+        run: |
+          python harness/checks/generate_traceability.py
+          git diff --exit-code docs/traceability-matrix.md || (echo "::error::Traceability matrix out of date; run generate_traceability.py" && exit 1)

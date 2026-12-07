@@ -1,0 +1,69 @@
+name: Spec Validation (Phase 1)
+
+on:
+  pull_request:
+    paths:
+      - "specs/**"
+  push:
+    branches: [main]
+    paths:
+      - "specs/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-specs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Harness dependencies
+        run: pip install --no-cache-dir -r harness/requirements.txt
+
+      - name: Validate OpenAPI, JSON Schemas, and Gherkin Specs
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+          import yaml
+
+          errors = []
+          specs_dir = pathlib.Path("specs")
+
+          for p in specs_dir.rglob("*.json"):
+              try:
+                  data = json.loads(p.read_text(encoding="utf-8"))
+                  if not isinstance(data, dict):
+                      errors.append(f"{p}: JSON Schema root must be an object")
+              except Exception as exc:
+                  errors.append(f"{p}: Invalid JSON ({exc})")
+
+          for ext in ("*.yaml", "*.yml"):
+              for p in specs_dir.rglob(ext):
+                  try:
+                      data = yaml.safe_load(p.read_text(encoding="utf-8"))
+                      if not isinstance(data, dict):
+                          errors.append(f"{p}: YAML spec root must be a mapping")
+                  except Exception as exc:
+                      errors.append(f"{p}: Invalid YAML ({exc})")
+
+          for p in specs_dir.rglob("*.feature"):
+              text = p.read_text(encoding="utf-8")
+              if "Feature:" not in text or "Scenario:" not in text:
+                  errors.append(f"{p}: Gherkin file must contain 'Feature:' and at least one 'Scenario:'")
+
+          if errors:
+              for err in errors:
+                  print(f"[SPEC-GATE] FAIL: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print("[SPEC-GATE] PASS: All JSON, YAML, and Gherkin specs are syntactically valid.")
+          PY

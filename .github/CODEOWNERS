@@ -1,0 +1,15 @@
+# Human-in-the-Loop (HITL) Protected Paths
+# Any modification to the Harness, CI/CD, Agent Policies, Specs, or Locked Tests
+# requires explicit review and approval from a Human Owner.
+
+# Replace @human-owner with your GitHub username or team handle (e.g. @org/platform-architects)
+* @human-owner
+
+/harness/ @human-owner
+/.github/ @human-owner
+/agents/ @human-owner
+/tasks/locks.json @human-owner
+/tasks/tasks.yaml @human-owner
+/specs/ @human-owner
+/tests/acceptance/ @human-owner
+/tests/contracts/ @human-owner

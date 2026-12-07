@@ -1,0 +1,33 @@
+# Role-Based Tool & Filesystem Permission Matrix (Enforced by Harness)
+version: "1.0"
+
+roles:
+  spec-architect:
+    read: ["docs/intent.md", "specs/**"]
+    write: ["specs/api/**", "specs/schemas/**", "specs/behaviors/**"]
+    forbidden: ["src/**", "harness/**", "tests/**", ".github/**"]
+    network: false
+
+  spec-redteamer:
+    read: ["docs/intent.md", "specs/**"]
+    write: ["specs/spec-redteam-report.md"]
+    forbidden: ["src/**", "harness/**", "tests/**", ".github/**"]
+    network: false
+
+  test-writer:
+    read: ["specs/**", "src/**/interfaces*", "tasks/tasks.yaml"]
+    write: ["tests/acceptance/**", "tests/contracts/**"]
+    forbidden: ["src/**", "harness/**", "specs/**", ".github/**"]
+    network: false
+
+  coder:
+    read: ["specs/**", "tests/acceptance/**", "tests/contracts/**", "src/**"]
+    write: ["<task.scope.allowed_files>"]
+    forbidden: ["harness/**", "specs/**", "tests/acceptance/**", "tests/contracts/**", ".github/**", "tasks/locks.json"]
+    network: false
+
+  reviewer:
+    read: ["specs/**", "src/**", "tests/**", "docs/traceability-matrix.md"]
+    write: ["<task.scope.allowed_files>"]
+    forbidden: ["harness/**", "specs/**", "tests/acceptance/**", "tests/contracts/**", ".github/**"]
+    network: false

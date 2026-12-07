@@ -1,0 +1,2 @@
+# Deterministic Harness Dependencies
+pyyaml>=6.0.2,<7.0.0

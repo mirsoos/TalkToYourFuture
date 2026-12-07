@@ -1,0 +1,78 @@
+name: Canary Release & Auto-Rollback (Phase 4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Git tag approved at HITL Gate 4"
+        required: true
+      canary_percent:
+        description: "Initial canary traffic percentage"
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  production-readiness-check:
+    runs-on: ubuntu-latest
+    environment: production-gate-4 # Requires manual Human-in-the-Loop approval in GitHub Environments
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Harness dependencies
+        run: pip install --no-cache-dir -r harness/requirements.txt
+
+      - name: Verify Traceability & Test Locks Integrity
+        run: |
+          python harness/checks/generate_traceability.py
+          git diff --exit-code docs/traceability-matrix.md
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          locks = json.loads(Path("tasks/locks.json").read_text(encoding="utf-8")).get("locks", {})
+          for task_id in locks:
+              rc = subprocess.run(
+                  [sys.executable, "harness/checks/check_test_locks.py", "verify", "--task-id", task_id]
+              ).returncode
+              if rc != 0:
+                  sys.exit(rc)
+          PY
+
+      - name: Deploy Canary (${{ inputs.canary_percent }}%)
+        env:
+          DEPLOY_CANARY_CMD: ${{ vars.DEPLOY_CANARY_CMD }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          CANARY_PERCENT: ${{ inputs.canary_percent }}
+        run: |
+          if [ -z "$DEPLOY_CANARY_CMD" ]; then
+            echo "::error::Repository variable DEPLOY_CANARY_CMD is not configured."
+            exit 1
+          fi
+          eval "$DEPLOY_CANARY_CMD"
+
+      - name: Monitor SLIs & Auto-Rollback Guard
+        env:
+          SLI_CHECK_CMD: ${{ vars.SLI_CHECK_CMD }}
+          ROLLBACK_CMD: ${{ vars.ROLLBACK_CMD }}
+        run: |
+          if [ -z "$SLI_CHECK_CMD" ] || [ -z "$ROLLBACK_CMD" ]; then
+            echo "::error::Repository variables SLI_CHECK_CMD and ROLLBACK_CMD must be configured."
+            exit 1
+          fi
+          if ! eval "$SLI_CHECK_CMD"; then
+            echo "::warning::SLI threshold breached! Executing automated rollback..."
+            eval "$ROLLBACK_CMD"
+            exit 1
+          fi
