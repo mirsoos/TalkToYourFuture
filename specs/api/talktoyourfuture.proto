@@ -17,6 +17,7 @@ service AuthService {
   rpc RefreshToken (RefreshTokenRequest) returns (AuthResponse);
   rpc GetProfile (Empty) returns (UserProfile);
   rpc CompleteProfile (CompleteProfileRequest) returns (UserProfile);
+  rpc SoftDeleteAccount (Empty) returns (Empty);
 }
 
 message Empty {}
@@ -172,6 +173,8 @@ service SimulationService {
   rpc GetEntitlements (Empty) returns (EntitlementsResponse);
   rpc GenerateFutures (GenerateFuturesRequest) returns (GenerateFuturesResponse);
   rpc GetBranchTimeline (BranchIdRequest) returns (FutureBranch);
+  rpc SoftDeleteSimulation (SimulationIdRequest) returns (Empty);
+  rpc SoftDeleteBranch (BranchIdRequest) returns (Empty);
 }
 
 message EntitlementsResponse {
@@ -181,6 +184,8 @@ message EntitlementsResponse {
   int32 min_parallel_branches = 4;
   int32 max_parallel_branches = 5;
   bool can_customize = 6;
+  int64 monthly_token_quota = 7;
+  int32 requests_per_minute_limit = 8;
 }
 
 message GenerateFuturesRequest {
@@ -209,12 +214,17 @@ message FutureBranch {
   int32 horizon_years = 6;
   int32 timeline_version = 7;
   repeated YearMilestone milestones = 8;
+  DecisionCheckpoint pending_checkpoint = 9; // Null/unset when no decision is awaiting user input
 }
 
 message GenerateFuturesResponse {
   string simulation_id = 1;
   repeated FutureBranch branches = 2;
   string disclaimer = 3;
+}
+
+message SimulationIdRequest {
+  string simulation_id = 1;
 }
 
 message BranchIdRequest {

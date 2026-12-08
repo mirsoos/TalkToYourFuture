@@ -23,6 +23,8 @@ Feature: Streaming, Interactive, and Strictly Isolated Future-Self Chat
     And "updated_timeline_version" is 2
     And Year 1 milestone remains unchanged while Years 2 through 5 reflect the decision
     And sibling branch "B2" remains at timeline_version 1
+    And "pending_checkpoint" on branch "B1" is cleared after resolution
+
 
   Scenario: Cross-user access to another user's branch is rejected
     Given User A owns FutureBranch "B1"

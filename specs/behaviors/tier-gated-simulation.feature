@@ -24,3 +24,15 @@ Feature: Tier-Gated Future Simulation Generation
     When User B calls "SimulationService.GetBranchTimeline" with branch_id "B1"
     Then the gRPC status code must be "PERMISSION_DENIED"
 
+  Scenario: Soft-deleted branch is hidden from active queries without physical deletion
+    Given a user owns FutureBranch "B1"
+    When the user calls "SimulationService.SoftDeleteBranch" for "B1"
+    Then "B1" remains in the database with is_deleted true
+    And calling "SimulationService.GetBranchTimeline" for "B1" returns "NOT_FOUND"
+
+  Scenario: User exceeding monthly token quota or rate limit is rejected
+    Given a Free user has exhausted their monthly_token_quota
+    When the user calls "SimulationService.GenerateFutures"
+    Then the gRPC status code must be "RESOURCE_EXHAUSTED"
+
+

@@ -21,3 +21,10 @@ Feature: Authenticated Onboarding and Mandatory Profile Completion
     Then a valid access token and refresh token are returned
     When the user calls "AuthService.CompleteProfile" with display_name "Ali", age 30, and life context
     Then "profile_completed" must be true
+
+  Scenario: Soft-deleted user account cannot authenticate or access data
+    Given an authenticated user calls "AuthService.SoftDeleteAccount"
+    Then the user record is marked soft-deleted in the database without physical deletion
+    When the user attempts to call "AuthService.GetProfile" or "AuthService.RefreshToken"
+    Then the gRPC status code must be "UNAUTHENTICATED"
+
