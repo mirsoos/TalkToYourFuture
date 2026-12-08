@@ -31,3 +31,21 @@ roles:
     write: ["<task.scope.allowed_files>"]
     forbidden: ["harness/**", "specs/**", "tests/acceptance/**", "tests/contracts/**", ".github/**"]
     network: false
+
+  psychology-specialist:
+    read: ["docs/intent.md", "specs/schemas/**", "specs/behaviors/**"]
+    write: ["specs/seed/**"]
+    forbidden: ["src/**", "harness/**", "tests/**", ".github/**"]
+    network: false
+
+  safety-ethics-specialist:
+    read: ["docs/intent.md", "specs/**"]
+    write: ["specs/guardrails/**", "specs/behaviors/**"]
+    forbidden: ["src/**", "harness/**", "tests/**", ".github/**"]
+    network: false
+
+  persona-prompt-engineer:
+    read: ["docs/intent.md", "specs/**"]
+    write: ["specs/prompts/**"]
+    forbidden: ["src/**", "harness/**", "tests/**", ".github/**"]
+    network: false

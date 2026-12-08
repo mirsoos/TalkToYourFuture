@@ -1,0 +1,98 @@
+{
+  "assessment_type_id": "immigration_readiness_v1",
+  "name": "Immigration & Relocation Readiness",
+  "model_version": "1.0.0",
+  "stopping_rule": {
+    "min_questions": 6,
+    "max_questions": 12,
+    "target_confidence": 0.78,
+    "refinement_extra_questions": 3
+  },
+  "traits": [
+    "uncertainty_tolerance",
+    "cultural_adaptability",
+    "social_anchor_need",
+    "financial_risk_appetite",
+    "resilience"
+  ],
+  "questions": [
+    {
+      "question_id": "IMM-001",
+      "exclusion_group": "ambiguity_first_months",
+      "depth_level": 1,
+      "required_tags": [],
+      "weight": 1.0,
+      "prompt": "When imagining your first 6 months in a new country without a familiar routine, what feels closest to your honest reaction?",
+      "options": [
+        {
+          "option_id": "imm_001_a",
+          "label": "Exciting—I enjoy figuring things out step by step even without a clear map.",
+          "trait_impacts": { "uncertainty_tolerance": 0.35, "resilience": 0.2 },
+          "unlock_tags": ["high_ambiguity_comfort"]
+        },
+        {
+          "option_id": "imm_001_b",
+          "label": "Manageable if I have a detailed checklist and financial buffer beforehand.",
+          "trait_impacts": { "uncertainty_tolerance": 0.1, "financial_risk_appetite": -0.15 },
+          "unlock_tags": ["structured_planner"]
+        },
+        {
+          "option_id": "imm_001_c",
+          "label": "Honestly overwhelming—not knowing what comes next drains my energy quickly.",
+          "trait_impacts": { "uncertainty_tolerance": -0.35, "social_anchor_need": 0.2 },
+          "unlock_tags": ["ambiguity_stress"]
+        }
+      ]
+    },
+    {
+      "question_id": "IMM-002",
+      "exclusion_group": "social_support_distance",
+      "depth_level": 1,
+      "required_tags": [],
+      "weight": 1.0,
+      "prompt": "During a tough personal week, how much do you rely on having close family or long-time friends physically nearby?",
+      "options": [
+        {
+          "option_id": "imm_002_a",
+          "label": "Strongly—calls and video chats do not replace being in the same city.",
+          "trait_impacts": { "social_anchor_need": 0.4, "cultural_adaptability": -0.1 },
+          "unlock_tags": ["high_roots_attachment"]
+        },
+        {
+          "option_id": "imm_002_b",
+          "label": "Moderately—I miss them, but I can build a new local circle over time.",
+          "trait_impacts": { "social_anchor_need": 0.05, "cultural_adaptability": 0.25 },
+          "unlock_tags": []
+        },
+        {
+          "option_id": "imm_002_c",
+          "label": "Very little—I recharge well independently and connect easily with new people.",
+          "trait_impacts": { "social_anchor_need": -0.35, "cultural_adaptability": 0.35 },
+          "unlock_tags": ["independent_explorer"]
+        }
+      ]
+    },
+    {
+      "question_id": "IMM-003",
+      "exclusion_group": "ambiguity_first_months",
+      "depth_level": 2,
+      "required_tags": ["ambiguity_stress"],
+      "weight": 1.2,
+      "prompt": "If unexpected visa or housing delays pushed your plans back by 4 months, how would you most likely respond?",
+      "options": [
+        {
+          "option_id": "imm_003_a",
+          "label": "Pause the move and reconsider whether the timing or country is right.",
+          "trait_impacts": { "uncertainty_tolerance": -0.25, "resilience": -0.1 },
+          "unlock_tags": ["prefers_safety_net"]
+        },
+        {
+          "option_id": "imm_003_b",
+          "label": "Feel frustrated for a few days, then adjust my timeline and keep pushing.",
+          "trait_impacts": { "resilience": 0.35, "uncertainty_tolerance": 0.15 },
+          "unlock_tags": []
+        }
+      ]
+    }
+  ]
+}
