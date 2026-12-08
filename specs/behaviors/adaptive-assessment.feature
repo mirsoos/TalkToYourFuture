@@ -35,5 +35,19 @@ Feature: Per-Assessment Adaptive Question Engine and Resumability
   Scenario: Pool exhaustion before min_questions completes gracefully
     Given an assessment model where all remaining unanswered questions share already-used exclusion groups
     When the user submits an answer and no un-excluded question remains
-    Then the attempt transitions to "ATTEMPT_STATUS_COMPLETED" with the best available trait_vector
+    Then the attempt transitions to "ATTEMPT_STATUS_AWAITING_CONFIRMATION" with the best available trait_vector and summary_text
+
+  Scenario: User confirms assessment summary and unlocks simulation
+    Given an attempt in "ATTEMPT_STATUS_AWAITING_CONFIRMATION"
+    When the user calls "AssessmentService.ConfirmAssessmentSummary"
+    Then the attempt transitions to "ATTEMPT_STATUS_CONFIRMED"
+    And the attempt is eligible for "SimulationService.GenerateFutures"
+
+  Scenario: User rejects summary, provides a short correction note, and answers extra questions
+    Given an attempt in "ATTEMPT_STATUS_AWAITING_CONFIRMATION"
+    When the user calls "AssessmentService.RejectSummaryAndRefine" with user_correction_note "I am calm under pressure, not anxious"
+    Then the attempt transitions to "ATTEMPT_STATUS_REFINING" with refinement_round equal to 1
+    And the user_correction_note and rejection history are persisted for the AI simulator
+    And the engine serves X extra follow-up questions before returning to "ATTEMPT_STATUS_AWAITING_CONFIRMATION"
+
 

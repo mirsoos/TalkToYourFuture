@@ -87,6 +87,8 @@ service AssessmentService {
   rpc ResumeAssessment (AttemptIdRequest) returns (AssessmentAttemptState);
   rpc DiscardAndRestartAssessment (StartAssessmentRequest) returns (AssessmentAttemptState);
   rpc SubmitAnswer (SubmitAnswerRequest) returns (AssessmentAttemptState);
+  rpc ConfirmAssessmentSummary (AttemptIdRequest) returns (AssessmentAttemptState);
+  rpc RejectSummaryAndRefine (RejectSummaryRequest) returns (AssessmentAttemptState);
 }
 
 message CrossroadTopic {
@@ -129,6 +131,9 @@ enum AttemptStatus {
   ATTEMPT_STATUS_IN_PROGRESS = 1;
   ATTEMPT_STATUS_COMPLETED = 2;
   ATTEMPT_STATUS_RESUME_REQUIRED = 3;
+  ATTEMPT_STATUS_AWAITING_CONFIRMATION = 4;
+  ATTEMPT_STATUS_REFINING = 5;
+  ATTEMPT_STATUS_CONFIRMED = 6;
 }
 
 message QuestionOption {
@@ -157,12 +162,20 @@ message SubmitAnswerRequest {
   string idempotency_key = 4;
 }
 
+message RejectSummaryRequest {
+  string attempt_id = 1;
+  string user_correction_note = 2; // Optional 1-2 line self-description (0..500 chars)
+  string idempotency_key = 3;
+}
+
 message AssessmentAttemptState {
   string attempt_id = 1;
   AttemptStatus status = 2;
   AdaptiveQuestion next_question = 3;
   repeated TraitScore trait_vector = 4;
   int32 answered_count = 5;
+  string summary_text = 6;
+  int32 refinement_round = 7;
 }
 
 // ============================================================================
