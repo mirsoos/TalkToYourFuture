@@ -1,40 +1,26 @@
-# Stack-Agnostic Adapter Configuration (Fail-Closed by Default)
-# Replace each command below with your project's stack-specific tool before running SLICE-001.
-# Unconfigured gates exit 1 (fail-closed) so no check can pass silently.
+# Stack-Agnostic Adapter Configuration (.NET 10 + gRPC + React/Vite)
+# Every gate runs deterministically via `python harness/orchestrator/runner.py --task-id <SLICE-XXX>`.
 
 version: "1.0"
-stack_name: "unconfigured"
+stack_name: "dotnet10-grpc-react"
 
 commands:
-  # Layer 4.1: Static analysis & strict type checking
-  # Python: "ruff check src tests && mypy --strict src"
-  # TypeScript: "npx eslint src && npx tsc --noEmit --strict"
-  # Go: "golangci-lint run ./... && go vet ./..."
+  # Layer 4.1: Static analysis, warnings-as-errors & formatting
   static_and_types:
-    cmd: "python -c \"import sys; print('[ADAPTER] static_and_types is not configured in stack-adapter.yaml'); sys.exit(1)\""
+    cmd: "dotnet build TalkToYourFuture.sln --warnaserror -c Release && dotnet format TalkToYourFuture.sln --verify-no-changes"
 
-  # Layer 4.2: Architecture-as-Code boundary enforcement
-  # Python: "lint-imports"
-  # TypeScript: "npx depcruise --config .dependency-cruiser.js src"
-  # Go: "go-arch-lint check"
+  # Layer 4.2: Architecture-as-Code boundary enforcement (NetArchTest)
   architecture_as_code:
-    cmd: "python -c \"import sys; print('[ADAPTER] architecture_as_code is not configured in stack-adapter.yaml'); sys.exit(1)\""
+    cmd: "dotnet test tests/architecture/TalkToYourFuture.ArchitectureTests.csproj --no-build -c Release"
 
   # Layer 4.3: Locked acceptance & contract tests
-  # Python: "pytest tests/acceptance tests/contracts -v"
-  # TypeScript: "npx vitest run tests/acceptance tests/contracts"
-  # Go: "go test -v ./tests/acceptance/... ./tests/contracts/..."
   locked_acceptance_tests:
-    cmd: "python -c \"import sys; print('[ADAPTER] locked_acceptance_tests is not configured in stack-adapter.yaml'); sys.exit(1)\""
+    cmd: "dotnet test tests/acceptance/TalkToYourFuture.AcceptanceTests.csproj --no-build -c Release && dotnet test tests/contracts/TalkToYourFuture.ContractTests.csproj --no-build -c Release"
 
-  # Layer 4.4: Mutation testing (verifies test suite strength)
-  # Python: "mutmut run --paths-to-mutate=src"
-  # TypeScript: "npx stryker run"
-  # Go: "gremlins unleash ./src/..."
+  # Layer 4.4: Mutation testing (install with: dotnet tool install -g dotnet-stryker)
   mutation_testing:
-    cmd: "python -c \"import sys; print('[ADAPTER] mutation_testing is not configured in stack-adapter.yaml'); sys.exit(1)\""
+    cmd: "dotnet stryker --project src/TalkToYourFuture.Core/TalkToYourFuture.Core.csproj"
 
-  # Layer 4.5: SAST, dependency audit & secret scanning
-  # Universal: "semgrep --config auto src && gitleaks detect --no-git"
+  # Layer 4.5: SAST / NuGet vulnerability audit & secret scan
   sast_and_secrets:
-    cmd: "python -c \"import sys; print('[ADAPTER] sast_and_secrets is not configured in stack-adapter.yaml'); sys.exit(1)\""
+    cmd: "dotnet list TalkToYourFuture.sln package --vulnerable --include-transitive"

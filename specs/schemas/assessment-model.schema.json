@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssessmentModel",
+  "description": "Per-assessment configuration defining traits, stopping criteria, and adaptive question pool.",
+  "type": "object",
+  "required": ["assessment_type_id", "name", "model_version", "stopping_rule", "traits", "questions"],
+  "properties": {
+    "assessment_type_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "model_version": { "type": "string", "minLength": 1 },
+    "stopping_rule": {
+      "type": "object",
+      "required": ["min_questions", "max_questions", "target_confidence"],
+      "properties": {
+        "min_questions": { "type": "integer", "minimum": 1 },
+        "max_questions": { "type": "integer", "minimum": 1 },
+        "target_confidence": { "type": "number", "minimum": 0.1, "maximum": 1.0 }
+      }
+    },
+    "traits": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["question_id", "trait_dimension", "exclusion_group", "weight", "prompt", "options"],
+        "properties": {
+          "question_id": { "type": "string" },
+          "trait_dimension": { "type": "string" },
+          "exclusion_group": { "type": "string" },
+          "weight": { "type": "number", "minimum": 0.1 },
+          "prompt": { "type": "string" },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["option_id", "label", "trait_delta"],
+              "properties": {
+                "option_id": { "type": "string" },
+                "label": { "type": "string" },
+                "trait_delta": { "type": "number", "minimum": -1.0, "maximum": 1.0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

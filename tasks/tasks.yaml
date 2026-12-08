@@ -8,18 +8,207 @@ defaults:
 
 tasks:
   - id: "SLICE-001"
-    title: "Bootstrap first vertical slice"
+    title: "Bootstrap .NET 10 solution, gRPC contracts, Auth (Email + Apple) & mandatory profile"
     type: "vertical_slice"
     risk_level: "HIGH"
     hitl_required: true
     depends_on: []
 
     spec_refs:
-      - "specs/behaviors/example.feature"
+      - "specs/api/talktoyourfuture.proto"
+      - "specs/schemas/user-profile.schema.json"
+      - "specs/behaviors/auth-and-onboarding.feature"
+
+    scope:
+      allowed_files:
+        - "TalkToYourFuture.sln"
+        - "Directory.Build.props"
+        - ".editorconfig"
+        - "src/**"
+        - "tests/unit/**"
+        - "tests/integration/**"
+        - "tests/architecture/**"
+      forbidden_files:
+        - "harness/**"
+        - "specs/**"
+        - "tests/acceptance/**"
+        - "tests/contracts/**"
+        - ".github/**"
+        - "tasks/locks.json"
+
+    verification:
+      test_lock_status: "UNLOCKED"
+      locked_test_files:
+        - "tests/acceptance/AuthAndOnboardingAcceptanceTests.cs"
+        - "tests/contracts/ProtobufContractTests.cs"
+      acceptance_criteria:
+        - "Unauthenticated requests to protected services return UNAUTHENTICATED"
+        - "Email registration/login and Apple login return JWT + refresh token"
+        - "Incomplete profile blocks assessment access with FAILED_PRECONDITION"
+      required_gates:
+        - "diff_scope"
+        - "test_lock_integrity"
+        - "static_and_types"
+        - "architecture_as_code"
+        - "locked_acceptance_tests"
+        - "sast_and_secrets"
+
+    state:
+      status: "READY"
+      retry_count: 0
+      assigned_commit: null
+
+  - id: "SLICE-002"
+    title: "Per-assessment adaptive question engine, trait scoring & resumable attempts"
+    type: "vertical_slice"
+    risk_level: "HIGH"
+    hitl_required: true
+    depends_on: ["SLICE-001"]
+
+    spec_refs:
+      - "specs/api/talktoyourfuture.proto"
+      - "specs/schemas/assessment-model.schema.json"
+      - "specs/behaviors/adaptive-assessment.feature"
 
     scope:
       allowed_files:
         - "src/**"
+        - "tests/unit/**"
+        - "tests/integration/**"
+      forbidden_files:
+        - "harness/**"
+        - "specs/**"
+        - "tests/acceptance/**"
+        - "tests/contracts/**"
+        - ".github/**"
+        - "tasks/locks.json"
+
+    verification:
+      test_lock_status: "UNLOCKED"
+      locked_test_files:
+        - "tests/acceptance/AdaptiveAssessmentAcceptanceTests.cs"
+      acceptance_criteria:
+        - "Questions in the same exclusion_group are never repeated in an attempt"
+        - "Returning to an unfinished attempt returns ATTEMPT_STATUS_RESUME_REQUIRED"
+        - "Duplicate idempotency_key replays cached AssessmentAttemptState"
+      required_gates:
+        - "diff_scope"
+        - "test_lock_integrity"
+        - "static_and_types"
+        - "architecture_as_code"
+        - "locked_acceptance_tests"
+        - "sast_and_secrets"
+
+    state:
+      status: "PENDING"
+      retry_count: 0
+      assigned_commit: null
+
+  - id: "SLICE-003"
+    title: "Tier-gated future simulation & structured year-by-year timeline anchor"
+    type: "vertical_slice"
+    risk_level: "HIGH"
+    hitl_required: true
+    depends_on: ["SLICE-002"]
+
+    spec_refs:
+      - "specs/api/talktoyourfuture.proto"
+      - "specs/schemas/future-timeline.schema.json"
+      - "specs/behaviors/tier-gated-simulation.feature"
+
+    scope:
+      allowed_files:
+        - "src/**"
+        - "tests/unit/**"
+        - "tests/integration/**"
+      forbidden_files:
+        - "harness/**"
+        - "specs/**"
+        - "tests/acceptance/**"
+        - "tests/contracts/**"
+        - ".github/**"
+        - "tasks/locks.json"
+
+    verification:
+      test_lock_status: "UNLOCKED"
+      locked_test_files:
+        - "tests/acceptance/TierGatedSimulationAcceptanceTests.cs"
+      acceptance_criteria:
+        - "Free tier enforces 3 years and 2 parallel branches; rejects Pro params with PERMISSION_DENIED"
+        - "Pro tier generates 1..10 years and 2..5 branches persisted with timeline_version=1"
+        - "Cross-user GetBranchTimeline access returns PERMISSION_DENIED"
+      required_gates:
+        - "diff_scope"
+        - "test_lock_integrity"
+        - "static_and_types"
+        - "architecture_as_code"
+        - "locked_acceptance_tests"
+        - "sast_and_secrets"
+
+    state:
+      status: "PENDING"
+      retry_count: 0
+      assigned_commit: null
+
+  - id: "SLICE-004"
+    title: "gRPC streaming future chat, strict branch isolation, long-term memory & decision checkpoints"
+    type: "vertical_slice"
+    risk_level: "HIGH"
+    hitl_required: true
+    depends_on: ["SLICE-003"]
+
+    spec_refs:
+      - "specs/api/talktoyourfuture.proto"
+      - "specs/behaviors/isolated-interactive-chat.feature"
+
+    scope:
+      allowed_files:
+        - "src/**"
+        - "tests/unit/**"
+        - "tests/integration/**"
+      forbidden_files:
+        - "harness/**"
+        - "specs/**"
+        - "tests/acceptance/**"
+        - "tests/contracts/**"
+        - ".github/**"
+        - "tasks/locks.json"
+
+    verification:
+      test_lock_status: "UNLOCKED"
+      locked_test_files:
+        - "tests/acceptance/IsolatedInteractiveChatAcceptanceTests.cs"
+      acceptance_criteria:
+        - "StreamChat emits token_delta events and persists completed_message atomically"
+        - "Zero cross-branch leakage between sibling branches"
+        - "SubmitDecision re-projects only Year >= decision_year and increments timeline_version"
+        - "Safety guardrail handles crisis/clinical inputs without harmful advice"
+      required_gates:
+        - "diff_scope"
+        - "test_lock_integrity"
+        - "static_and_types"
+        - "architecture_as_code"
+        - "locked_acceptance_tests"
+        - "sast_and_secrets"
+
+    state:
+      status: "PENDING"
+      retry_count: 0
+      assigned_commit: null
+
+  - id: "SLICE-005"
+    title: "React + Vite TypeScript frontend with gRPC-Web streaming and Framer Motion UI"
+    type: "vertical_slice"
+    risk_level: "MEDIUM"
+    hitl_required: true
+    depends_on: ["SLICE-004"]
+
+    spec_refs:
+      - "specs/api/talktoyourfuture.proto"
+
+    scope:
+      allowed_files:
+        - "src/web/**"
       forbidden_files:
         - "harness/**"
         - "specs/**"
@@ -32,16 +221,13 @@ tasks:
       test_lock_status: "UNLOCKED"
       locked_test_files: []
       acceptance_criteria:
-        - "All deterministic Layer 4 gates pass"
+        - "TypeScript typecheck and Vite production build succeed with zero errors"
+        - "Interactive onboarding, adaptive quiz, parallel future cards, and streaming chat work against gRPC-Web"
       required_gates:
         - "diff_scope"
-        - "test_lock_integrity"
-        - "static_and_types"
-        - "architecture_as_code"
-        - "locked_acceptance_tests"
         - "sast_and_secrets"
 
     state:
-      status: "READY"
+      status: "PENDING"
       retry_count: 0
       assigned_commit: null

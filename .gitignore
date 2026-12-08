@@ -1,3 +1,10 @@
+# .NET / C#
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+
 # Python & Harness caches
 .harness-state/
 __pycache__/

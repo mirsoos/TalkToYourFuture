@@ -1,0 +1,285 @@
+syntax = "proto3";
+
+package talktoyourfuture.v1;
+
+option csharp_namespace = "TalkToYourFuture.Contracts.V1";
+
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Auth & Mandatory Profile (REQ-001)
+// ============================================================================
+
+service AuthService {
+  rpc RegisterWithEmail (RegisterWithEmailRequest) returns (AuthResponse);
+  rpc LoginWithEmail (LoginWithEmailRequest) returns (AuthResponse);
+  rpc LoginWithApple (LoginWithAppleRequest) returns (AuthResponse);
+  rpc RefreshToken (RefreshTokenRequest) returns (AuthResponse);
+  rpc GetProfile (Empty) returns (UserProfile);
+  rpc CompleteProfile (CompleteProfileRequest) returns (UserProfile);
+}
+
+message Empty {}
+
+enum SubscriptionTier {
+  SUBSCRIPTION_TIER_UNSPECIFIED = 0;
+  SUBSCRIPTION_TIER_FREE = 1;
+  SUBSCRIPTION_TIER_PRO = 2;
+}
+
+message RegisterWithEmailRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginWithEmailRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginWithAppleRequest {
+  string identity_token = 1;
+  string authorization_code = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message AuthResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in_seconds = 3;
+  bool profile_completed = 4;
+  SubscriptionTier tier = 5;
+}
+
+message CompleteProfileRequest {
+  string display_name = 1;
+  int32 age = 2; // Valid range: 13..120
+  string current_occupation = 3;
+  string location_country = 4;
+  string life_context_summary = 5;
+}
+
+message UserProfile {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  int32 age = 4;
+  string current_occupation = 5;
+  string location_country = 6;
+  string life_context_summary = 7;
+  bool profile_completed = 8;
+  SubscriptionTier tier = 9;
+}
+
+// ============================================================================
+// Topics & Per-Assessment Adaptive Engine (REQ-002, REQ-003)
+// ============================================================================
+
+service AssessmentService {
+  rpc ListTopics (Empty) returns (ListTopicsResponse);
+  rpc InterpretCustomTopic (InterpretCustomTopicRequest) returns (CrossroadTopic);
+  rpc ListAssessmentTypes (Empty) returns (ListAssessmentTypesResponse);
+  rpc StartOrCheckAssessment (StartAssessmentRequest) returns (AssessmentAttemptState);
+  rpc ResumeAssessment (AttemptIdRequest) returns (AssessmentAttemptState);
+  rpc DiscardAndRestartAssessment (StartAssessmentRequest) returns (AssessmentAttemptState);
+  rpc SubmitAnswer (SubmitAnswerRequest) returns (AssessmentAttemptState);
+}
+
+message CrossroadTopic {
+  string topic_id = 1;
+  string title = 2;
+  string description = 3;
+  bool is_custom = 4;
+}
+
+message ListTopicsResponse {
+  repeated CrossroadTopic topics = 1;
+}
+
+message InterpretCustomTopicRequest {
+  string free_text = 1; // Length: 3..500 chars; sanitized against prompt injection
+}
+
+message AssessmentType {
+  string assessment_type_id = 1;
+  string name = 2;
+  string description = 3;
+  string model_version = 4;
+}
+
+message ListAssessmentTypesResponse {
+  repeated AssessmentType assessment_types = 1;
+}
+
+message StartAssessmentRequest {
+  string assessment_type_id = 1;
+  string topic_id = 2;
+}
+
+message AttemptIdRequest {
+  string attempt_id = 1;
+}
+
+enum AttemptStatus {
+  ATTEMPT_STATUS_UNSPECIFIED = 0;
+  ATTEMPT_STATUS_IN_PROGRESS = 1;
+  ATTEMPT_STATUS_COMPLETED = 2;
+  ATTEMPT_STATUS_RESUME_REQUIRED = 3;
+}
+
+message QuestionOption {
+  string option_id = 1;
+  string label = 2;
+}
+
+message AdaptiveQuestion {
+  string question_id = 1;
+  string prompt = 2;
+  string trait_dimension = 3;
+  repeated QuestionOption options = 4;
+  int32 step_number = 5;
+}
+
+message TraitScore {
+  string dimension = 1;
+  double score = 2;      // Normalized 0.0..1.0
+  double confidence = 3; // Normalized 0.0..1.0
+}
+
+message SubmitAnswerRequest {
+  string attempt_id = 1;
+  string question_id = 2;
+  string selected_option_id = 3;
+  string idempotency_key = 4;
+}
+
+message AssessmentAttemptState {
+  string attempt_id = 1;
+  AttemptStatus status = 2;
+  AdaptiveQuestion next_question = 3;
+  repeated TraitScore trait_vector = 4;
+  int32 answered_count = 5;
+}
+
+// ============================================================================
+// Tier-Gated Future Simulation (REQ-004, REQ-005)
+// ============================================================================
+
+service SimulationService {
+  rpc GetEntitlements (Empty) returns (EntitlementsResponse);
+  rpc GenerateFutures (GenerateFuturesRequest) returns (GenerateFuturesResponse);
+  rpc GetBranchTimeline (BranchIdRequest) returns (FutureBranch);
+}
+
+message EntitlementsResponse {
+  SubscriptionTier tier = 1;
+  int32 min_horizon_years = 2;
+  int32 max_horizon_years = 3;
+  int32 min_parallel_branches = 4;
+  int32 max_parallel_branches = 5;
+  bool can_customize = 6;
+}
+
+message GenerateFuturesRequest {
+  string attempt_id = 1;
+  int32 horizon_years = 2;      // Free: must be 3; Pro: 1..10
+  int32 parallel_branches = 3;  // Free: must be 2; Pro: 2..5
+  string idempotency_key = 4;
+}
+
+message YearMilestone {
+  int32 year_number = 1;
+  string headline = 2;
+  string career_status = 3;
+  string personal_life_status = 4;
+  string financial_status = 5;
+  string emotional_state = 6;
+  repeated string key_turning_points = 7;
+}
+
+message FutureBranch {
+  string branch_id = 1;
+  string simulation_id = 2;
+  string title = 3;
+  string archetype = 4; // e.g. Steady, BoldPivot, Migration
+  string persona_tone = 5;
+  int32 horizon_years = 6;
+  int32 timeline_version = 7;
+  repeated YearMilestone milestones = 8;
+}
+
+message GenerateFuturesResponse {
+  string simulation_id = 1;
+  repeated FutureBranch branches = 2;
+  string disclaimer = 3;
+}
+
+message BranchIdRequest {
+  string branch_id = 1;
+}
+
+// ============================================================================
+// Real-Time Streaming, Interactive & Isolated Future Chat (REQ-006, REQ-007)
+// ============================================================================
+
+service FutureChatService {
+  rpc StreamChat (SendChatMessageRequest) returns (stream ChatStreamEvent);
+  rpc SubmitDecision (SubmitDecisionRequest) returns (SubmitDecisionResponse);
+  rpc GetBranchHistory (BranchIdRequest) returns (BranchHistoryResponse);
+}
+
+message SendChatMessageRequest {
+  string branch_id = 1;
+  string message = 2; // Length: 1..2000 chars
+  string idempotency_key = 3;
+}
+
+message DecisionOption {
+  string option_id = 1;
+  string label = 2;
+}
+
+message DecisionCheckpoint {
+  string checkpoint_id = 1;
+  int32 decision_year = 2;
+  string scenario_prompt = 3;
+  repeated DecisionOption suggested_options = 4;
+}
+
+message ChatStreamEvent {
+  oneof payload {
+    string token_delta = 1;
+    DecisionCheckpoint decision_checkpoint = 2;
+    ChatMessageRecord completed_message = 3;
+  }
+}
+
+message ChatMessageRecord {
+  string message_id = 1;
+  string branch_id = 2;
+  string role = 3; // "user" | "future_self"
+  string content = 4;
+  int64 sequence_number = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message SubmitDecisionRequest {
+  string branch_id = 1;
+  string checkpoint_id = 2;
+  string user_choice = 3; // Length: 1..500 chars
+  string idempotency_key = 4;
+}
+
+message SubmitDecisionResponse {
+  string branch_id = 1;
+  int32 updated_timeline_version = 2;
+  repeated YearMilestone updated_milestones = 3;
+}
+
+message BranchHistoryResponse {
+  string branch_id = 1;
+  repeated ChatMessageRecord messages = 2;
+}
